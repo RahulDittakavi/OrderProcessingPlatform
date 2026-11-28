@@ -23,4 +23,5 @@ ARG SERVICE
 COPY --from=build --chown=app:app /workspace/target/*.jar /app/app.jar
 
 USER app
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+# JAVA_OPTS is empty locally; the AWS override uses it to shrink the heap.
+ENTRYPOINT ["sh", "-c", "exec java -XX:MaxRAMPercentage=75.0 $JAVA_OPTS -jar /app/app.jar"]

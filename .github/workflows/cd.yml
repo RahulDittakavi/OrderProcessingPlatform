@@ -51,7 +51,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: aws-deploy-pack/Dockerfile
+          file: Dockerfile
           platforms: linux/amd64
           build-args: SERVICE=${{ matrix.service }}
           push: true
