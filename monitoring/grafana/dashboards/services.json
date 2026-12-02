@@ -68,7 +68,7 @@
       },
       "targets": [
         {
-          "expr": "up{job=~\"$service\",instance=~\"localhost:.*\"}",
+          "expr": "up{job=~\"$service\"}",
           "legendFormat": "{{job}}",
           "refId": "A"
         }
