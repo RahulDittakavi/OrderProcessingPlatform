@@ -6,6 +6,11 @@ output "aws_region" {
   value = var.region
 }
 
+output "alb_dns_name" {
+  description = "Public HTTP URL hostname for the API gateway; null when enable_alb is false."
+  value       = var.enable_alb ? aws_lb.app[0].dns_name : null
+}
+
 output "ecr_repository_url" {
   value = aws_ecr_repository.app.repository_url
 }

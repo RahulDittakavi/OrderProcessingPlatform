@@ -13,10 +13,10 @@ data "aws_ssm_parameter" "al2023_ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
 
-# ---------- Network: default VPC, no NAT gateway, no load balancer ----------
+# ---------- Network: default VPC, no NAT gateway ----------
 resource "aws_security_group" "app" {
   name        = "${var.name_prefix}-sg"
-  description = "App ports, restricted to the owner IP. No SSH: use SSM."
+  description = "App traffic only from the optional ALB. No SSH: use SSM."
   vpc_id      = data.aws_vpc.default.id
   ingress     = []
 
@@ -25,6 +25,92 @@ resource "aws_security_group" "app" {
     to_port     = 0
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_security_group" "alb" {
+  count = var.enable_alb ? 1 : 0
+
+  name        = "${var.name_prefix}-alb-sg"
+  description = "Public HTTP ingress for the API gateway ALB."
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port       = 9000
+    to_port         = 9000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.app.id]
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  count = var.enable_alb ? 1 : 0
+
+  security_group_id            = aws_security_group.app.id
+  referenced_security_group_id = aws_security_group.alb[0].id
+  from_port                    = 9000
+  to_port                      = 9000
+  ip_protocol                  = "tcp"
+  description                  = "API gateway traffic from the ALB."
+}
+
+# Keep the public ALB optional for cost control; use two subnets/AZs.
+resource "aws_lb" "app" {
+  count = var.enable_alb ? 1 : 0
+
+  name               = "${var.name_prefix}-alb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb[0].id]
+  subnets            = slice(data.aws_subnets.default.ids, 0, 2)
+
+  tags = {
+    Name = "${var.name_prefix}-alb"
+  }
+}
+
+resource "aws_lb_target_group" "app" {
+  count = var.enable_alb ? 1 : 0
+
+  name        = "${var.name_prefix}-tg"
+  port        = 9000
+  protocol    = "HTTP"
+  target_type = "instance"
+  vpc_id      = data.aws_vpc.default.id
+
+  health_check {
+    path                = "/actuator/health"
+    matcher             = "200"
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+  }
+}
+
+resource "aws_lb_target_group_attachment" "app" {
+  count = var.enable_alb ? 1 : 0
+
+  target_group_arn = aws_lb_target_group.app[0].arn
+  target_id        = aws_instance.app.id
+  port             = 9000
+}
+
+resource "aws_lb_listener" "http" {
+  count = var.enable_alb ? 1 : 0
+
+  load_balancer_arn = aws_lb.app[0].arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app[0].arn
   }
 }
 
