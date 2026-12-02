@@ -20,6 +20,12 @@ variable "root_volume_gb" {
   default = 30
 }
 
+variable "enable_alb" {
+  description = "Create a public HTTP Application Load Balancer for the API gateway."
+  type        = bool
+  default     = false
+}
+
 variable "enable_auto_stop" {
   description = "Safety net: stop the instance every night even if you forget."
   type        = bool

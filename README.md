@@ -249,6 +249,26 @@ INSTANCE_ID=i-0123456789abcdef0 AWS_REGION=ap-southeast-2 \
   ./aws-deploy-pack/scripts/aws/ssm-tunnel.sh order-desk
 ```
 
+### Optional public URL for the Order Desk
+
+The Terraform deployment can create an internet-facing Application Load
+Balancer (ALB) that forwards HTTP traffic to the API gateway on port 9000. This
+publishes the Order Desk and its `/api/...` routes; it does not expose the
+individual services, Eureka, or monitoring tools.
+
+To enable it, set `enable_alb = true` in
+`aws-deploy-pack/infra/terraform/terraform.tfvars` and apply the Terraform
+configuration. Get the public hostname with:
+
+```bash
+terraform -chdir=aws-deploy-pack/infra/terraform output -raw alb_dns_name
+```
+
+Open `http://<alb_dns_name>/`. This is HTTP only; a custom domain and HTTPS
+certificate are not configured. The ALB continues to incur hourly and public
+IPv4 charges even when the EC2 instance is stopped. To remove it after a demo,
+set `enable_alb = false` and apply Terraform again. The default is disabled.
+
 ### Health-check CLI
 
 The Go CLI checks the health endpoints of all five application services and
