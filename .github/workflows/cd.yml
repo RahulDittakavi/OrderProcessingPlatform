@@ -38,7 +38,7 @@ jobs:
         with:
           ref: ${{ env.DEPLOY_SHA }}
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -92,7 +92,7 @@ jobs:
           test -n "$INSTANCE_ID" || { echo "Missing repository variable: INSTANCE_ID"; exit 1; }
           test -n "$ECR_REPOSITORY" || { echo "Missing repository variable: ECR_REPOSITORY"; exit 1; }
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
