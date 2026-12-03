@@ -28,6 +28,7 @@ jobs:
     name: Build & push ${{ matrix.service }}
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: true
       matrix:
@@ -74,11 +75,23 @@ jobs:
     name: Deploy to EC2
     needs: build-and-push
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       INSTANCE_ID: ${{ vars.INSTANCE_ID }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
     steps:
+      - name: Validate deployment configuration
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          test -n "$AWS_REGION" || { echo "Missing repository variable: AWS_REGION"; exit 1; }
+          test -n "$INSTANCE_ID" || { echo "Missing repository variable: INSTANCE_ID"; exit 1; }
+          test -n "$ECR_REPOSITORY" || { echo "Missing repository variable: ECR_REPOSITORY"; exit 1; }
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
