@@ -27,7 +27,8 @@ deploy() {
   local tag="$1"
   echo "=== Deploying tag: ${tag} ==="
   IMAGE_TAG="$tag" "${COMPOSE[@]}" pull --quiet \
-    && IMAGE_TAG="$tag" "${COMPOSE[@]}" up -d --no-build --remove-orphans --wait --wait-timeout 600
+    && IMAGE_TAG="$tag" "${COMPOSE[@]}" up -d --no-build --remove-orphans --wait --wait-timeout 600 \
+    && IMAGE_TAG="$tag" "${COMPOSE[@]}" ps
 }
 
 if deploy "$IMAGE_TAG"; then

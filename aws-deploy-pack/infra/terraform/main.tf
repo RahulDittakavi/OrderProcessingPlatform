@@ -117,7 +117,7 @@ resource "aws_lb_listener" "http" {
 # ---------- Registry ----------
 resource "aws_ecr_repository" "app" {
   name                 = "order-platform"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true # lets `terraform destroy` remove it even with images
 
   image_scanning_configuration {

@@ -3,5 +3,7 @@
 **/target
 logs
 .env
+aws-deploy-pack/infra/terraform/.terraform
+aws-deploy-pack/infra/terraform/*.tfplan
 order-service/order-data
 product-service/data
