@@ -7,3 +7,4 @@ product-service/data/
 .env
 /aws-deploy-pack/infra/terraform/tfplan
 /aws-deploy-pack/infra/terraform/terraform.tfvars.save
+/monitoring/alertmanager/alertmanager.local.yml

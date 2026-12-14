@@ -159,7 +159,8 @@ idempotent.
 - Spring Cloud Gateway, Eureka, and LoadBalancer.
 - PostgreSQL for products, orders/outbox data, and inventory (separate databases).
 - Apache Kafka for order events.
-- Prometheus and Grafana for application metrics and dashboards.
+- Prometheus, Alertmanager, and Grafana for application metrics, SLO alerts,
+  notifications, and dashboards.
 - Docker Compose for PostgreSQL, Kafka, the application services, and monitoring.
 - Static HTML, CSS, and JavaScript for the Order Desk.
 
@@ -184,7 +185,8 @@ Start the infrastructure and services:
 ```
 
 The script builds the five Java service images and starts the complete stack:
-PostgreSQL, Kafka, Eureka, the application services, Prometheus, and Grafana.
+PostgreSQL, Kafka, Eureka, the application services, Prometheus, Alertmanager,
+and Grafana.
 Compose waits for the database, broker, and application health checks before
 reporting success; if startup fails, the script prints container status and
 recent logs. Open `http://localhost:9000/` to use the Order Desk.
@@ -206,6 +208,10 @@ Compose to override the local Grafana credentials. Prometheus scrapes
 `/actuator/prometheus` from the gateway, discovery server, and all three
 application services over the Compose network. Service ports remain published
 on the host for local API access and the health-check CLI.
+Alertmanager is available at `http://localhost:9093`; see
+[`monitoring/SLO.md`](monitoring/SLO.md) to configure notifications, review the
+30-day objectives, and run the k6 order load test. The SLO dashboard is
+provisioned alongside the existing platform dashboard.
 
 Stop this project's services and containers with:
 
@@ -301,6 +307,9 @@ overrides include:
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka broker address used by Order Service; Compose uses `kafka:29092`. |
 | `KAFKA_ADVERTISED_HOST` | Host advertised by Kafka to clients connecting from outside Compose; defaults to `localhost`. |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Local Grafana login; defaults to `admin` / `admin`. |
+| `ALERTMANAGER_CONFIG_FILE` | Path to an untracked local Alertmanager config; defaults to the Slack example with a placeholder webhook. |
+| `SMTP_PASSWORD_FILE` | Optional host path to an SMTP password file mounted into Alertmanager at `/run/secrets/smtp_password`. |
+| `PRODUCT_ID`, `K6_RATE_PER_SECOND`, `K6_DURATION` | k6 load-test product and request rate/duration; load generation is opt-in. |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Set to `true` only when upgrading an existing inventory database that has schema objects but no Flyway history. |
 
 Defaults are for local development only. Set non-default credentials for shared
@@ -330,7 +339,8 @@ The GitHub Actions workflow at `.github/workflows/ci.yml` builds and verifies
 all five services, runs formatting, vet, and race-enabled tests for the Go
 health-check CLI, checks startup-script syntax, validates Compose, and builds
 the application container images on pushes to `main`, pull requests, and
-manual runs. The order-service test suite includes a
+manual runs. CI also validates Prometheus rules, both Alertmanager receiver
+examples, and the k6 script. The order-service test suite includes a
 Testcontainers integration test that starts PostgreSQL, applies the real Flyway
 migrations, validates the Hibernate schema, and checks order persistence.
 Running that test locally requires Docker:

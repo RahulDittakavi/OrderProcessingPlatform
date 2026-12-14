@@ -1,0 +1,28 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: smtp.example.com:587
+  smtp_from: order-platform-alerts@example.com
+  smtp_auth_username: alertmanager@example.com
+  smtp_auth_password_file: /run/secrets/smtp_password
+  smtp_require_tls: true
+
+route:
+  receiver: order-platform-email
+  group_by:
+    - alertname
+    - service
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="page"
+      receiver: order-platform-email
+      group_wait: 10s
+      repeat_interval: 1h
+
+receivers:
+  - name: order-platform-email
+    email_configs:
+      - to: ops@example.com
+        send_resolved: true
