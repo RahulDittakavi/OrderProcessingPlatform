@@ -50,3 +50,7 @@ services:
   grafana:
     restart: unless-stopped
     mem_limit: 192m
+
+  alertmanager:
+    restart: unless-stopped
+    mem_limit: 128m

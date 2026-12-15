@@ -24,4 +24,5 @@ fi
 echo -e "${GREEN}=== All services are healthy! ===${NC}"
 echo "Order Desk:  http://localhost:9000/"
 echo "Prometheus:  http://localhost:9090"
+echo "Alertmanager: http://localhost:9093"
 echo "Grafana:     http://localhost:3000"

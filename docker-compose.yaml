@@ -193,11 +193,48 @@ services:
 
   prometheus:
     image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=35d
     ports:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
+    networks:
+      - platform-network
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+    volumes:
+      - ${ALERTMANAGER_CONFIG_FILE:-./monitoring/alertmanager/alertmanager.yml.example}:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+      - ${SMTP_PASSWORD_FILE:-/dev/null}:/run/secrets/smtp_password:ro
+    networks:
+      - platform-network
+
+  k6:
+    image: grafana/k6:0.54.0
+    profiles:
+      - loadtest
+    command:
+      - run
+      - /scripts/order-create.js
+    environment:
+      BASE_URL: http://api-gateway:9000
+      PRODUCT_ID: ${PRODUCT_ID:-}
+      RATE_PER_SECOND: ${K6_RATE_PER_SECOND:-1}
+      DURATION: ${K6_DURATION:-1m}
+    volumes:
+      - ./loadtest/k6:/scripts:ro
+    depends_on:
+      api-gateway:
+        condition: service_healthy
     networks:
       - platform-network
 
@@ -220,6 +257,7 @@ volumes:
   postgres-data:
   prometheus-data:
   grafana-data:
+  alertmanager-data:
 
 networks:
   platform-network:

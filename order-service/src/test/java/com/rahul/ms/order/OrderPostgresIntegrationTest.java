@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import com.rahul.ms.order.entity.Order;
 import com.rahul.ms.order.entity.OrderStatus;
+import com.rahul.ms.order.repository.OrderEventOutboxRepository;
 import com.rahul.ms.order.repository.OrderRepository;
 
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -49,10 +51,13 @@ class OrderPostgresIntegrationTest {
     @Autowired
     private OrderRepository orderRepository;
 
+    @Autowired
+    private OrderEventOutboxRepository outboxRepository;
+
     @Test
     void appliesMigrationsAndPersistsOrdersWithThePostgresSchema() {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5') AND success",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version IN ('1', '2', '3', '4', '5', '6') AND success",
                 Integer.class);
         Integer skuColumnCount = jdbcTemplate.queryForObject(
                 """
@@ -68,7 +73,7 @@ class OrderPostgresIntegrationTest {
                 WHERE table_name = 'orders' AND column_name = 'created_at'
                 """,
                 Integer.class);
-        assertEquals(5, appliedMigrations);
+        assertEquals(6, appliedMigrations);
         assertEquals(1, skuColumnCount);
         assertEquals(1, createdAtColumnCount);
 
@@ -89,5 +94,32 @@ class OrderPostgresIntegrationTest {
         assertNotNull(reloadedOrder.getCreatedAt());
         assertEquals(1, orderRepository.findTop100ByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(
                 OrderStatus.PENDING, Instant.now().plusSeconds(1)).size());
+    }
+
+    @Test
+    void countsOnlyMaturedEventsPublishedWithinThirtySeconds() {
+        Instant now = Instant.now();
+        Instant windowStart = now.minusSeconds(3600);
+        Instant maturedBefore = now.minusSeconds(30);
+        insertOutboxEvent("SENT", now.minusSeconds(60), now.minusSeconds(40));
+        insertOutboxEvent("SENT", now.minusSeconds(60), now.minusSeconds(20));
+        insertOutboxEvent("PENDING", now.minusSeconds(60), null);
+        insertOutboxEvent("PENDING", now.minusSeconds(10), null);
+
+        assertEquals(3, outboxRepository.countMaturedEventsCreatedBetween(windowStart, maturedBefore));
+        assertEquals(1, outboxRepository.countPublishedWithin30SecondsBetween(windowStart, maturedBefore));
+    }
+
+    private void insertOutboxEvent(String status, Instant createdAt, Instant sentAt) {
+        jdbcTemplate.update("""
+                INSERT INTO outbox_events (
+                    id, aggregate_id, event_type, payload, status, retry_count, created_at, sent_at
+                ) VALUES (?, ?, 'OrderPlaced', '{}'::jsonb, ?, 0, ?, ?)
+                """,
+                UUID.randomUUID(),
+                UUID.randomUUID().toString(),
+                status,
+                java.sql.Timestamp.from(createdAt),
+                sentAt == null ? null : java.sql.Timestamp.from(sentAt));
     }
 }
