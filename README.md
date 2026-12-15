@@ -245,15 +245,17 @@ Open the corresponding local URLs while each tunnel is running:
 `http://localhost:9000/` (Order Desk), `http://localhost:3000/` (Grafana),
 `http://localhost:9090/` (Prometheus), and `http://localhost:8761/` (Eureka).
 Press Ctrl+C in a tunnel's terminal to close that connection. The helper reads
-the instance ID and region from local Terraform outputs when available. If your
-Terraform state is in AWS CloudShell, get those values there with
-`terraform output -raw instance_id` and `terraform output -raw aws_region`, then
-pass them to the helper on your computer, for example:
+the instance ID and region from environment variables. Get them from the
+Terraform state in your separate `opp-infra` checkout:
 
 ```bash
-INSTANCE_ID=i-0123456789abcdef0 AWS_REGION=ap-southeast-2 \
-  ./aws-deploy-pack/scripts/aws/ssm-tunnel.sh order-desk
+export INSTANCE_ID="$(terraform -chdir=/path/to/opp-infra/terraform output -raw instance_id)"
+export AWS_REGION="$(terraform -chdir=/path/to/opp-infra/terraform output -raw aws_region)"
+./aws-deploy-pack/scripts/aws/ssm-tunnel.sh order-desk
 ```
+
+If the state is in AWS CloudShell, run the output commands there and set
+`INSTANCE_ID` and `AWS_REGION` in the environment where you start the tunnel.
 
 ### Optional public URL for the Order Desk
 
@@ -263,11 +265,11 @@ publishes the Order Desk and its `/api/...` routes; it does not expose the
 individual services, Eureka, or monitoring tools.
 
 To enable it, set `enable_alb = true` in
-`aws-deploy-pack/infra/terraform/terraform.tfvars` and apply the Terraform
-configuration. Get the public hostname with:
+`opp-infra/terraform/terraform.tfvars` and apply the Terraform configuration
+from the `opp-infra` checkout. Get the public hostname with:
 
 ```bash
-terraform -chdir=aws-deploy-pack/infra/terraform output -raw alb_dns_name
+terraform -chdir=/path/to/opp-infra/terraform output -raw alb_dns_name
 ```
 
 Open `http://<alb_dns_name>/`. This is HTTP only; a custom domain and HTTPS
