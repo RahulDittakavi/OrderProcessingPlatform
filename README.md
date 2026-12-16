@@ -170,6 +170,11 @@ Prerequisites: Docker with the Compose plugin. `curl` is only required for the
 optional health-check CLI. Java 21 and PostgreSQL are not required on the host;
 the application images and database run in containers.
 
+The SLO rules and Grafana dashboard are maintained in the separate
+[`opp-sre`](https://github.com/RahulDittakavi/opp-sre) repository. Clone it
+next to this repository for the default Compose path (`../opp-sre`), or set
+`OPP_SRE_REPO_DIR` to its location.
+
 The local Compose configuration defaults to the `orderapp` database user and
 password. For a different local password, export `DB_PASSWORD` before starting
 the stack:
@@ -208,10 +213,13 @@ Compose to override the local Grafana credentials. Prometheus scrapes
 `/actuator/prometheus` from the gateway, discovery server, and all three
 application services over the Compose network. Service ports remain published
 on the host for local API access and the health-check CLI.
-Alertmanager is available at `http://localhost:9093`; see
-[`monitoring/SLO.md`](monitoring/SLO.md) to configure notifications, review the
-30-day objectives, and run the k6 order load test. The SLO dashboard is
-provisioned alongside the existing platform dashboard.
+Alertmanager is available at `http://localhost:9093`; see the
+[`opp-sre` SLO guide](https://github.com/RahulDittakavi/opp-sre/blob/main/SLO.md)
+to configure notifications, review the 30-day objectives, and run the k6 order
+load test. The SLO dashboard and alert rules are loaded from `opp-sre`;
+Prometheus scrape configuration, Grafana provisioning, and Compose wiring
+remain in this repository. See the [SRE runbooks](https://github.com/RahulDittakavi/opp-sre/blob/main/runbooks.md)
+and [drill record](https://github.com/RahulDittakavi/opp-sre/blob/main/drills/2026-12-16-order-service-outage.md).
 
 Stop this project's services and containers with:
 
@@ -309,6 +317,7 @@ overrides include:
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka broker address used by Order Service; Compose uses `kafka:29092`. |
 | `KAFKA_ADVERTISED_HOST` | Host advertised by Kafka to clients connecting from outside Compose; defaults to `localhost`. |
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Local Grafana login; defaults to `admin` / `admin`. |
+| `OPP_SRE_REPO_DIR` | Path to the local `opp-sre` checkout; defaults to the sibling directory `../opp-sre`. |
 | `ALERTMANAGER_CONFIG_FILE` | Path to an untracked local Alertmanager config; defaults to the Slack example with a placeholder webhook. |
 | `SMTP_PASSWORD_FILE` | Optional host path to an SMTP password file mounted into Alertmanager at `/run/secrets/smtp_password`. |
 | `PRODUCT_ID`, `K6_RATE_PER_SECOND`, `K6_DURATION` | k6 load-test product and request rate/duration; load generation is opt-in. |
