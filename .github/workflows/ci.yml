@@ -32,10 +32,6 @@ jobs:
           docker compose -f docker-compose.yaml -f aws-deploy-pack/docker-compose.aws.yaml config --quiet
           docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring:/etc/prometheus:ro" prom/prometheus:v2.55.1 \
             check config /etc/prometheus/prometheus.yml
-          docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring:/etc/prometheus:ro" prom/prometheus:v2.55.1 \
-            check rules /etc/prometheus/rules/order-processing.yml
-          docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring:/etc/prometheus:ro" prom/prometheus:v2.55.1 \
-            test rules /etc/prometheus/tests/order-processing.test.yml
           docker run --rm --entrypoint /bin/amtool -v "$PWD/monitoring/alertmanager:/etc/alertmanager:ro" prom/alertmanager:v0.28.1 \
             check-config /etc/alertmanager/alertmanager.yml.example
           docker run --rm --entrypoint /bin/amtool -v "$PWD/monitoring/alertmanager:/etc/alertmanager:ro" prom/alertmanager:v0.28.1 \

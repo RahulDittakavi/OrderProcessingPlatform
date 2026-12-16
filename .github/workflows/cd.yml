@@ -83,6 +83,16 @@ jobs:
       INSTANCE_ID: ${{ vars.INSTANCE_ID }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
     steps:
+      - name: Check out SRE configuration
+        uses: actions/checkout@v4
+        with:
+          repository: RahulDittakavi/opp-sre
+          ref: main
+          path: opp-sre
+
+      - name: Resolve SRE configuration revision
+        run: echo "OPP_SRE_SHA=$(git -C opp-sre rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - name: Validate deployment configuration
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
@@ -126,10 +136,15 @@ jobs:
           set -euo pipefail
           export HOME=/root
           cloud-init status --wait || true
+          [ -d /opt/opp-sre/.git ] || git clone --no-checkout https://github.com/RahulDittakavi/opp-sre.git /opt/opp-sre
+          cd /opt/opp-sre
+          git fetch --depth 1 origin ${OPP_SRE_SHA}
+          git checkout -f FETCH_HEAD
           [ -d /opt/app/.git ] || git clone --no-checkout https://github.com/${GITHUB_REPOSITORY}.git /opt/app
           cd /opt/app
           git fetch --depth 1 origin ${DEPLOY_SHA}
           git checkout -f FETCH_HEAD
+          export OPP_SRE_REPO_DIR=/opt/opp-sre
           export AWS_REGION=${AWS_REGION} ECR_REPO_URL=${ECR_REPO_URL} IMAGE_TAG=${DEPLOY_SHA}
           bash aws-deploy-pack/scripts/aws/deploy.sh
           SCRIPT

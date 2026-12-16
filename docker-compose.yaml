@@ -200,7 +200,7 @@ services:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/rules:/etc/prometheus/rules:ro
+      - ${OPP_SRE_REPO_DIR:-../opp-sre}/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     networks:
       - platform-network
@@ -249,7 +249,8 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards/platform:ro
+      - ${OPP_SRE_REPO_DIR:-../opp-sre}/grafana/dashboards:/var/lib/grafana/dashboards/sre:ro
     networks:
       - platform-network
 
