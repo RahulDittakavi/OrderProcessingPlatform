@@ -1,0 +1,30 @@
+services:
+  alertmanager:
+    volumes:
+      - ${TRIAGE_AGENT_TOKEN_FILE:-../sre-triage-agent/.agent_token}:/run/secrets/triage_agent_token:ro
+
+  sre-triage-agent:
+    profiles:
+      - triage-shadow
+    build:
+      context: ../sre-triage-agent
+    env_file:
+      - ../sre-triage-agent/.env
+    environment:
+      AGENT_MODE: shadow
+      AGENT_BEARER_TOKEN_FILE: /run/secrets/triage_agent_token
+      PROMETHEUS_URL: http://prometheus:9090
+      OPP_SRE_REPO_DIR: /opt/opp-sre
+    volumes:
+      - ${OPP_SRE_REPO_DIR:-../opp-sre}:/opt/opp-sre:ro
+      - ${TRIAGE_AGENT_TOKEN_FILE:-../sre-triage-agent/.agent_token}:/run/secrets/triage_agent_token:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+    networks:
+      - platform-network
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

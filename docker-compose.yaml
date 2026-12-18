@@ -215,6 +215,7 @@ services:
       - ${ALERTMANAGER_CONFIG_FILE:-./monitoring/alertmanager/alertmanager.yml.example}:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
       - ${SMTP_PASSWORD_FILE:-/dev/null}:/run/secrets/smtp_password:ro
+      - ${SLACK_WEBHOOK_URL_FILE:-/dev/null}:/run/secrets/slack_webhook_url:ro
     networks:
       - platform-network
 

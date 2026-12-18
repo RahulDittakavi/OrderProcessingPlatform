@@ -8,3 +8,5 @@ product-service/data/
 /aws-deploy-pack/infra/terraform/tfplan
 /aws-deploy-pack/infra/terraform/terraform.tfvars.save
 /monitoring/alertmanager/alertmanager.local.yml
+/monitoring/alertmanager/alertmanager.shadow.yml
+/monitoring/alertmanager/slack_webhook_url

@@ -220,6 +220,29 @@ load test. The SLO dashboard and alert rules are loaded from `opp-sre`;
 Prometheus scrape configuration, Grafana provisioning, and Compose wiring
 remain in this repository. See the [SRE runbooks](https://github.com/RahulDittakavi/opp-sre/blob/main/runbooks.md)
 and [drill record](https://github.com/RahulDittakavi/opp-sre/blob/main/drills/2026-12-16-order-service-outage.md).
+For real local Slack delivery, the ignored local Alertmanager configs use
+`global.slack_api_url_file: /run/secrets/slack_webhook_url`. Enter the rotated
+URL into the ignored file without echoing it:
+
+```bash
+read -r -s -p "New Slack webhook URL: " slack_webhook
+printf '%s' "$slack_webhook" > monitoring/alertmanager/slack_webhook_url
+unset slack_webhook
+chmod 600 monitoring/alertmanager/slack_webhook_url
+setfacl -m u:65534:r monitoring/alertmanager/slack_webhook_url
+export SLACK_WEBHOOK_URL_FILE=./monitoring/alertmanager/slack_webhook_url
+export ALERTMANAGER_CONFIG_FILE=./monitoring/alertmanager/alertmanager.local.yml
+```
+
+Compose mounts that file read-only. Keep the variable set when starting the
+stack; use `alertmanager.shadow.yml` for the agent shadow profile.
+
+The optional `docker-compose.triage-shadow.yaml` profile connects the standalone
+`sre-triage-agent` to Alertmanager without replacing Slack delivery. It requires
+an ignored Alertmanager config derived from the local Slack config, with the
+agent webhook added to the same receiver, and a local
+`sre-triage-agent/.agent_token` file. See the agent repository's README for
+setup; firing alerts are still delivered to Slack.
 
 Stop this project's services and containers with:
 
@@ -319,6 +342,7 @@ overrides include:
 | `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | Local Grafana login; defaults to `admin` / `admin`. |
 | `OPP_SRE_REPO_DIR` | Path to the local `opp-sre` checkout; defaults to the sibling directory `../opp-sre`. |
 | `ALERTMANAGER_CONFIG_FILE` | Path to an untracked local Alertmanager config; defaults to the Slack example with a placeholder webhook. |
+| `SLACK_WEBHOOK_URL_FILE` | Host path to the untracked Slack webhook URL file; mount target is `/run/secrets/slack_webhook_url`. |
 | `SMTP_PASSWORD_FILE` | Optional host path to an SMTP password file mounted into Alertmanager at `/run/secrets/smtp_password`. |
 | `PRODUCT_ID`, `K6_RATE_PER_SECOND`, `K6_DURATION` | k6 load-test product and request rate/duration; load generation is opt-in. |
 | `FLYWAY_BASELINE_ON_MIGRATE` | Set to `true` only when upgrading an existing inventory database that has schema objects but no Flyway history. |
